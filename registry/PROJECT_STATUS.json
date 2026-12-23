@@ -33,6 +33,7 @@
   "next_step": "Nach grünem automatischem Konsolidierungs-Gate ausschließlich reale Release-Gates schließen: Gate 01 8h-Soak, danach Gates 02-04 auf realem Linux, anschließend Gates 06-07 auf echten Mobilgeräten.",
   "next_next_step": "V1.0 RC erst nach 7/7 PASS im kanonischen Evaluator und PASS der Mobile-Runtime-Quelle; automatische oder simulierte Prüfungen dürfen reale Gates nicht hochstufen.",
   "last_updated": "2026-11-02",
+  "local_http_hardening_20261223": "SOURCE_CANDIDATE_LOCAL_RUNTIME_REGRESSION_PASS_CI_PENDING",
   "startup_port_guard": "PASS",
   "startup_collision_policy": "REUSE_SAME_VERSION_SAME_PROJECT_ELSE_SAFE_FALLBACK_NO_AUTO_KILL",
   "release_ui_consistency": "PASS",

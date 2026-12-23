@@ -16,6 +16,17 @@
 
 ---
 
+[2026-12-23] [BRAIN-HTTP-BOUNDARY-20261223] [LOCAL-SAFETY] [REPRODUCED]
+- Beobachtung: Die lokale Referenz-API akzeptierte Fremd-Host, Fremd-Origin und text/plain-Schreibanfragen; der JSON-Leser wartete auf unbeschränkt deklarierte Längen.
+- Ursache: Loopback-Bindung ohne Host-/Origin-/MIME-Vertrag, direktes Lesen des Content-Length-Wertes.
+- Lösung: Loopback-Port-/Origin-Abgleich; eindeutige Längen/MIME vor Schreibzugriff; JSON mit 8 MiB begrenzen; Asset-Medien in 1-MiB-Blöcken ausliefern.
+- Vorbeugeregel: Vor Verarbeitung unklare HTTP-Rahmung blockieren; Browsergrenze nicht als lokales Benutzerrechte-/Authentifizierungsmodell bezeichnen.
+- Regressionstest: tests/startup/test_runtime_safety.py (Ausgangsstand neuer Test: 6 Fehlprüfungen, 2 Timeout-Fehler; korrigierter Stand: 16/16).
+- Betroffene Komponenten: app/server.py, Startup-Sicherheitstest.
+- Evidence: Lokale Regression, Pflicht-CI und reale Abnahme offen; 1/7 reale Gates unverändert.
+
+---
+
 [2026-11-02] [BRAIN-GATE-PREFLIGHT-MUTATION-20261102] [RELEASE-GATE-SAFETY] [CONFIRMED]
 - Beobachtung: `RUN_GATE_PREFLIGHT.sh` rief tatsächlich alle sieben Gate-Programme auf, darunter lang laufende und Android-/iOS-Geräteaktionen.
 - Ursache: Vorprüfung und reale Abnahme waren technisch nicht getrennt; Gate-Skripte können Nachweise überschreiben und Android-Anwendungsdaten für Akzeptanztests zurücksetzen.

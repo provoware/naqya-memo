@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 from pathlib import Path
-import json, os, sys, threading, webbrowser, subprocess, shutil, traceback, datetime, mimetypes, tempfile
+import json, os, sys, threading, webbrowser, subprocess, shutil, traceback, datetime, mimetypes, tempfile, re
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'core' / 'reference_python'
@@ -65,6 +65,9 @@ if store.conn.execute('SELECT COUNT(*) FROM calendar_colors WHERE profile_id=?',
     calendar_service.set_color_legend(PROFILE_ID, COLORS)
 
 QUICK_NOTE_LOCK = threading.Lock()
+# The desktop client sends JSON for mutations; binary imports have their own larger budget.
+JSON_BODY_MAX_BYTES = 8 * 1024 * 1024
+MEDIA_CHUNK_BYTES = 1024 * 1024
 
 ERROR_TEXT = {
     'MEMO_TITLE_REQUIRED':'Bitte einen Titel für das Memo eingeben.',
@@ -86,6 +89,12 @@ ERROR_TEXT = {
     'UPLOAD_EMPTY':'Die ausgewählte Datei ist leer oder wurde nicht übertragen.',
     'UPLOAD_TRUNCATED':'Die Dateiübertragung wurde unvollständig beendet.',
     'UPLOAD_FILENAME_REQUIRED':'Der Dateiname fehlt.',
+    'LOCAL_REQUEST_FORBIDDEN':'Nur Anfragen aus der lokalen Programmoberfläche sind erlaubt.',
+    'REQUEST_LENGTH_INVALID':'Die Länge der Anfrage ist ungültig.',
+    'JSON_TOO_LARGE':'Die Texteingabe überschreitet das Limit von 8 MiB.',
+    'CONTENT_TYPE_INVALID':'Das Anfrageformat wird nicht unterstützt.',
+    'JSON_BODY_INVALID':'Die Anfrage enthält kein gültiges JSON-Objekt.',
+    'REQUEST_TRUNCATED':'Die Anfrage wurde nicht vollständig übertragen.',
 
 }
 
@@ -232,6 +241,27 @@ def api_state():
 
 class Handler(SimpleHTTPRequestHandler):
     server_version='Provoware/0.12'
+    timeout = 30  # Socket inactivity, not a limit on productive service work.
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        # The listener is IPv4 loopback; an arbitrary DNS name pointing there is not
+        # an authorized host. An Origin, when supplied, must match that exact host.
+        port = self.server.server_address[1]
+        hosts = self.headers.get_all('Host') or []
+        allowed = {f'127.0.0.1:{port}', f'localhost:{port}'}
+        if port == 80:
+            allowed.update(('127.0.0.1', 'localhost'))
+        origins = self.headers.get_all('Origin') or []
+        if (len(hosts) != 1 or hosts[0].lower() not in allowed
+                or (origins and origins != ['http://' + hosts[0].lower()])):
+            self.close_connection = True
+            if self.command == 'HEAD':
+                self.send_error(403)
+            else:
+                self._fail(ValueError('LOCAL_REQUEST_FORBIDDEN'), 403)
+            return False
+        return True
     def translate_path(self,path):
         return str(ui_file_path(UI, path))
     def send_head(self):
@@ -245,16 +275,42 @@ class Handler(SimpleHTTPRequestHandler):
     def _json(self,obj,status=200):
         data=json.dumps(obj,ensure_ascii=False).encode('utf-8')
         self.send_response(status); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
+    def _content_length(self):
+        # Ambiguous lengths and unsupported transfer framing are not read.
+        lengths = self.headers.get_all('Content-Length') or []
+        if (self.headers.get_all('Transfer-Encoding') or len(lengths) != 1
+                or not re.fullmatch(r'[0-9]{1,10}', lengths[0])):
+            raise ValueError('REQUEST_LENGTH_INVALID')
+        return int(lengths[0])
+    def _require_content_type(self, expected):
+        # Neither JSON nor octet-stream is a browser CORS-safelisted POST type.
+        # This also blocks simple cross-site forms/fetch without an Origin header.
+        types = self.headers.get_all('Content-Type') or []
+        if len(types) != 1 or self.headers.get_content_type() != expected:
+            raise ValueError('CONTENT_TYPE_INVALID')
     def _body(self):
-        n=int(self.headers.get('Content-Length','0')); raw=self.rfile.read(n) if n else b'{}'
-        return json.loads(raw.decode('utf-8') or '{}')
+        self._require_content_type('application/json')
+        n = self._content_length()
+        if n > JSON_BODY_MAX_BYTES:
+            raise ValueError('JSON_TOO_LARGE')
+        raw = self.rfile.read(n) if n else b'{}'
+        if n and len(raw) != n:
+            raise ValueError('REQUEST_TRUNCATED')
+        try:
+            body = json.loads(raw.decode('utf-8'))
+        except (ValueError, RecursionError):
+            raise ValueError('JSON_BODY_INVALID') from None
+        if not isinstance(body, dict):
+            raise ValueError('JSON_BODY_INVALID')
+        return body
     def _asset_upload(self):
         parsed=urlparse(self.path); q=parse_qs(parsed.query)
         kind=str((q.get('kind') or [''])[0])
         title=str((q.get('title') or [''])[0])
         filename=Path(str((q.get('filename') or [''])[0])).name
         if not filename: raise ValueError('UPLOAD_FILENAME_REQUIRED')
-        length=int(self.headers.get('Content-Length','0') or '0')
+        self._require_content_type('application/octet-stream')
+        length=self._content_length()
         max_bytes=int(os.environ.get('PROVOWARE_UPLOAD_MAX_BYTES',str(512*1024*1024)))
         if length<=0: raise ValueError('UPLOAD_EMPTY')
         if length>max_bytes: raise ValueError('UPLOAD_TOO_LARGE')
@@ -287,8 +343,25 @@ class Handler(SimpleHTTPRequestHandler):
                 manifest=asset_manager.validate_asset(aid)
                 fpath=asset_manager.path_for(aid)
                 ctype=mimetypes.guess_type(fpath.name)[0] or 'application/octet-stream'
-                data=fpath.read_bytes()
-                self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(data))); self.send_header('Content-Disposition',f"inline; filename*=UTF-8''{manifest['original_name']}"); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data); return
+                with fpath.open('rb') as media:
+                    size = os.fstat(media.fileno()).st_size
+                    if size != manifest['size_bytes']:
+                        raise AssetError('ASSET_CHECKSUM_MISMATCH')
+                    # Keep memory bounded; never send more bytes than announced,
+                    # and close the connection on a truncated/disconnected stream.
+                    self.close_connection = True
+                    remaining = size
+                    try:
+                        self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(size)); self.send_header('Content-Disposition',f"inline; filename*=UTF-8''{quote(manifest['original_name'], safe='')}"); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers()
+                        while remaining:
+                            chunk = media.read(min(MEDIA_CHUNK_BYTES, remaining))
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
+                            remaining -= len(chunk)
+                    except OSError:
+                        pass
+                return
             if path=='/api/state': return self._ok(api_state())
             if path=='/api/memos': return self._ok(entity_list('memo'))
             if path=='/api/todos': return self._ok(entity_list('todo'))
@@ -410,7 +483,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._ok(settings_service.get_all(PROFILE_ID),'Einstellungen gespeichert.')
             return self._json({'ok':False,'message':'Nicht gefunden'},404)
         except Exception as e:
-            return self._fail(e,409 if str(e)=='REVISION_CONFLICT' else 400)
+            self.close_connection = True
+            status = {'REVISION_CONFLICT':409, 'JSON_TOO_LARGE':413,
+                      'UPLOAD_TOO_LARGE':413, 'CONTENT_TYPE_INVALID':415}
+            return self._fail(e,status.get(str(e),400))
 
 def run(port=8765,open_browser=True):
     os.chdir(UI)

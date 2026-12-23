@@ -1,3 +1,8 @@
+## [UNRELEASED] – 2026-12-23 · NI-20261223-01
+- Linux-Webserver: eindeutiger Loopback-Host, zum Host passender Origin bei Angabe, strikte Medientypen und Längenprüfung vor Mutation; JSON-Limit 8 MiB, Socket-Inaktivitätsgrenze 30 s.
+- Asset-Antworten in 1-MiB-Blöcken bei bestehender Integritätsprüfung; korrekt kodierter Downloadname.
+- Regression im bestehenden Startup-Sicherheitstest, isolierte temporäre Projekte; keine neuen Funktionen, keine Änderung der Mobile-Bundles oder Release-Gates. CI und reale Abnahme ausstehend.
+
 ## [RELEASE-GATE-READONLY-PREFLIGHT] – 2026-11-02
 - Sicherheitskorrektur: `RUN_GATE_PREFLIGHT.sh` führt keine potenziell destruktiven Browser-/Android-/iOS- und Langzeit-Gates mehr aus.
 - Neue Standardbibliotheks-Voraussetzungsprüfung für Gates 01/02/03/04/06/07; Zustände FOUND/BLOCKED statt vorgetäuschter PASS.
