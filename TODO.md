@@ -22,6 +22,15 @@
 **Nächster erlaubter Schritt:** Nach grünem automatischem Konsolidierungs-Gate ausschließlich reale Release-Gates schließen: Gate 01 8h-Soak, danach Gates 02-04 auf realem Linux, anschließend Gates 06-07 auf echten Mobilgeräten.
 <!-- NAQYA_RELEASE_STATE:END -->
 
+## NI-20261223-01 · Lokale HTTP-Grenzen und Medienstream (P0/P1)
+
+- [x] P0 · Nr. 31: JSON-Body strikt auf 8 MiB begrenzen; ungültige/doppelte Längen, Transfer-Encoding und Nicht-Objekte vor Fachmutationen ablehnen. Isolierter HTTP-Test lokal erfolgreich.
+- [x] P0 · Nr. 32: Host auf tatsächlichen Loopback-Port beschränken, Origin bei Angabe mit Host vergleichen und Mutationen auf die jeweiligen nicht CORS-safelisted Request-Typen beschränken. Fremde Hosts/Origins, falsche Medientypen und ausbleibende Daten führen nicht zu einer Mutation. Lokaler CLI-Zugriff ist bewusst weiterhin erlaubt; kein Schutz gegen andere lokale Prozesse mit Benutzerrechten behauptet.
+- [x] P1 · Nr. 33: Dateiantworten bei bisheriger Asset-Integritätsprüfung in maximal 1-MiB-Blöcken übertragen, Länge bei geöffnetem Dateideskriptor kontrollieren; keine Vollpufferung im HTTP-Pfad. Isolierte 3-MiB-Mediendatei bytegenau empfangen; manipulierte Datei abgewiesen.
+- [ ] P0/P1 · Integration: alle Pflicht-CI-Prüfungen auf Kandidaten-HEAD, reale Chromium-/Firefox-Abnahme und verbleibende Freigabe-Gates nach bestehendem Plan; keine Freigabe aus Quelltests ableiten. Historischer separater Upload-E2E-Test erwartet bereits auf Main einen veralteten Backup-Labelwert ("Noch keine" statt "Keine geprüfte Sicherung"); kein PASS behauptet. Keine neue Bibliothek, keine Migration, keine Änderungen an Mobile-Bundles; Rücknahme per Revert des isolierten Patches möglich.
+
+
+
 ## 🔐 NI-20261102-03 · Sechs reale Release-Gates – technischer Abnahmeplan
 
 - [x] 2026-11-02 | P0 · Gate-Sicherheit | Vorprüfung von realem Hardwarelauf trennen und gegen Daten-/Evidence-Mutation absichern | prüfen: `test_readonly_preflight.py`, GitHub-CI am endgültigen Commit | fertig wenn: ausschließlich 6 Gates auf Voraussetzungen geprüft werden und Nachweisdateien unverändert bleiben.
