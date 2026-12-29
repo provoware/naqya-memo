@@ -46,6 +46,15 @@ jobs:
           if [ -f ui/reference_web/mobile/mobile_bootstrap.js ]; then node --check ui/reference_web/mobile/mobile_bootstrap.js; fi
           if [ -f ui/reference_web/mobile/mobile_acceptance.js ]; then node --check ui/reference_web/mobile/mobile_acceptance.js; fi
 
+      - name: Runner toolchain inventory
+        run: |
+          for tool in bash node python3 kotlinc swiftc plutil; do
+            if command -v "$tool" >/dev/null; then
+              echo "$tool: AVAILABLE"
+            else
+              echo "$tool: MISSING (platform changes will fail closed)"
+            fi
+          done
       - name: Change classification and regression
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
