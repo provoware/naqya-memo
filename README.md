@@ -698,3 +698,11 @@ Reihenfolge:
 - Hintergrund-Erinnerungen müssen pro Plattform separat akzeptanzgetestet werden.
 - Ein Backup gilt erst als funktionsfähig, wenn ein automatischer Restore-Test bestanden wurde.
 - README, TODO, CHANGELOG, BRAIN und PROJECT_STATUS werden bei jeder relevanten Iteration synchron aktualisiert.
+
+
+## LR-01/LR-02 – aktuelle Produktlinie (#110)
+
+- Baseline 0.12.2.3 und Git-Anker `d2c30ad6c1c7c346d4f0d665d58e150c849e8c69` dokumentiert.
+- Herkunftsprüfer und Regressionstests implementiert; Quality-CI mit vollständiger Historie angebunden.
+- Offen: CI-Evidence am PR-HEAD, unabhängige Pflichtvertrag-Pins und historische Recovery-Qualifikation.
+- Feature-Freeze und NO-GO bleiben unverändert. Kein Device-PASS und keine Release-Freigabe.
