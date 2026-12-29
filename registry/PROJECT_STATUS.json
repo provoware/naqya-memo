@@ -201,9 +201,10 @@
   "lineage_recovery": {
     "issue": 110,
     "scope": "LR-01/LR-02 current baseline",
-    "status": "IMPLEMENTED_PENDING_CI",
+    "status": "LR03_IMPLEMENTED_PENDING_CI",
     "historical_recovery_pending": true,
     "required_ancestor_sha": "d2c30ad6c1c7c346d4f0d665d58e150c849e8c69",
-    "contract_pins_pending": true
+    "contract_pins_pending": false,
+    "validation_pending": true
   }
 }
