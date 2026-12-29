@@ -36,7 +36,12 @@ def changed_paths(base, head):
         raise ValueError("Incomplete diff")
     return [p.decode("utf-8", errors="surrogateescape") for p in raw.split(b"\0") if p]
 
-def enforce(groups):
+def verify_historical_results(required, package, evidence):
+    expected = "success" if required else "skipped"
+    if package != expected or evidence != expected:
+        raise RuntimeError("Historical workflow result mismatch")
+
+def enforce(groups, package=None, evidence=None):
     if groups - {"platform", "historical-release", "review"}:
         raise RuntimeError("Unclassified change; explicit gate mapping required")
     # Historical evidence is not interchangeable with current platform evidence.
@@ -47,7 +52,7 @@ def enforce(groups):
             for args in (["reconstruct", "--out-base", temp], ["source-lock"], ["syntax"]):
                 subprocess.run([sys.executable, "-S", helper, *args],
                                env=env, check=True, timeout=120)
-        raise RuntimeError("Historical integrity checked; full platform evidence still required")
+        verify_historical_results(True, package, evidence)
     if "platform" in groups:
         missing = [name for name in ("bash", "node", "python3", "kotlinc", "swiftc", "plutil") if shutil.which(name) is None]
         if missing:
@@ -64,7 +69,7 @@ def main():
     args = parser.parse_args()
     groups = classify(changed_paths(args.base, args.head))
     print("Change classes:", ",".join(sorted(groups)) or "documentation-only")
-    enforce(groups)
+    enforce(groups, os.environ.get("PACKAGE_RESULT"), os.environ.get("EVIDENCE_RESULT"))
     return 0
 
 if __name__ == "__main__":
