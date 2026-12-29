@@ -15,9 +15,9 @@ class ClassificationTests(unittest.TestCase):
     def test_release(self):
         self.assertEqual(mod.classify(["releases/a", "ci/a"]), {"historical-release"})
     def test_unknown(self):
-        self.assertEqual(mod.classify(["unknown", ".github/workflows/quality.yml"]), {"review"})
+        self.assertEqual(mod.classify(["unknown", ".github/workflows/quality.yml"]), {"review", "unknown"})
     def test_mixed(self):
-        self.assertEqual(mod.classify(["README.md", "app/a", "releases/a", "unknown"]), {"platform", "historical-release", "review"})
+        self.assertEqual(mod.classify(["README.md", "app/a", "releases/a", "unknown"]), {"platform", "historical-release", "unknown"})
     def test_invalid_sha(self):
         with self.assertRaises(ValueError):
             mod.changed_paths("main", "a"*40)
@@ -53,6 +53,10 @@ class ClassificationTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 mod.enforce({"platform"})
             run.assert_not_called()
+
+    def test_unknown_blocked(self):
+        with self.assertRaises(RuntimeError):
+            mod.enforce({"unknown"})
 
 if __name__ == "__main__":
     unittest.main()
