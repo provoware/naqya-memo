@@ -698,3 +698,30 @@ Reihenfolge:
 - Hintergrund-Erinnerungen müssen pro Plattform separat akzeptanzgetestet werden.
 - Ein Backup gilt erst als funktionsfähig, wenn ein automatischer Restore-Test bestanden wurde.
 - README, TODO, CHANGELOG, BRAIN und PROJECT_STATUS werden bei jeder relevanten Iteration synchron aktualisiert.
+
+
+## LR-01/LR-02 – aktuelle Produktlinie (#110)
+
+- Baseline 0.12.2.3 und Git-Anker `d2c30ad6c1c7c346d4f0d665d58e150c849e8c69` dokumentiert.
+- Herkunftsprüfer und Regressionstests implementiert; Quality-CI mit vollständiger Historie angebunden.
+- Offen: CI-Evidence am PR-HEAD, unabhängige Pflichtvertrag-Pins und historische Recovery-Qualifikation.
+- Feature-Freeze und NO-GO bleiben unverändert. Kein Device-PASS und keine Release-Freigabe.
+
+
+### LR-03 – Vertragsschutz (#144)
+
+- Drei Blob-Pins aus dem Main-Anker; fehlende oder veränderte Verträge werden abgelehnt.
+- Doppelte JSON-Schlüssel, Symlink-Pfade und echte Git-Abstammung durch Regressionstests abgedeckt (implementiert, CI-Nachweis ausstehend).
+- Sicherheitscommits: `168b61e`, `342f6e4`. Historische Recovery bleibt offen; Release NO-GO.
+
+
+### #50 – Bedingte Plattformprüfung
+
+- Branch-Pflichtcheck source-contracts für everyone bestätigt; Negativ-PR #145 geschlossen ohne Merge, Run 52596538471 FAILURE wie erwartet, mergeable_state=blocked.
+- Klassifizierung und 12 Regressionstests implementiert; Plattformänderungen erzwingen RUN_MOBILE_RUNTIME_ACCEPTANCE.sh (300 s), fehlende Werkzeuge/Fehler blockieren.
+- Historische Release-Änderungen bleiben bis Evidence-Anbindung gesperrt. Unbekannte Pfade erhalten reguläre Source-CI; weitere Zuordnung offen. Kein Device-PASS. CI am neuen HEAD ausstehend.
+
+
+### #50 – weitere Gate-Härtung
+
+Unbekannte Pfade blockieren; bekannte CI-/Registry-/Test-/Tool-Pfade bleiben Standard-CI. Historische Integritätsprüfungen reconstruct/source-lock/syntax laufen vor der weiterhin verbindlichen Evidence-Sperre. Compiler-Vorprüfung und Runner-Inventar implementiert, 14 Regressionstests; echte Runner-Qualifizierung und finale CI offen. Kein Device-PASS.
