@@ -27,6 +27,9 @@
 - [x] P0 · Nr. 31: JSON-Body strikt auf 8 MiB begrenzen; ungültige/doppelte Längen, Transfer-Encoding und Nicht-Objekte vor Fachmutationen ablehnen. Isolierter HTTP-Test lokal erfolgreich.
 - [x] P0 · Nr. 32: Host auf tatsächlichen Loopback-Port beschränken, Origin bei Angabe mit Host vergleichen und Mutationen auf die jeweiligen nicht CORS-safelisted Request-Typen beschränken. Fremde Hosts/Origins, falsche Medientypen und ausbleibende Daten führen nicht zu einer Mutation. Lokaler CLI-Zugriff ist bewusst weiterhin erlaubt; kein Schutz gegen andere lokale Prozesse mit Benutzerrechten behauptet.
 - [x] P1 · Nr. 33: Dateiantworten bei bisheriger Asset-Integritätsprüfung in maximal 1-MiB-Blöcken übertragen, Länge bei geöffnetem Dateideskriptor kontrollieren; keine Vollpufferung im HTTP-Pfad. Isolierte 3-MiB-Mediendatei bytegenau empfangen; manipulierte Datei abgewiesen.
+- [x] 29.12.2026 · P0 · Handlerzahl und HTTP-Lesefristen begrenzt; Überlastung, Tröpfcheneingabe, Freigabe und unveränderte Daten im isolierten Runtime-Test geprüft.
+- [x] 29.12.2026 · P0 · Geprüfte private Medien-Snapshotdatei, Einzelstream, Einzelupload, blockierte gleichgroße Manipulation/Symlink/FIFO/Platzmangel. 19/19 Runtime-Tests lokal PASS; keine Produktions- oder Hardwarefreigabe.
+- [ ] P0 · Vollständige Quality-CI am endgültigen HEAD und realer Browser-/Upload-E2E; RAM-/Plattenmessung unter produktiver Last. Keine Freigabe aus Quelltests.
 - [ ] P0/P1 · Integration: alle Pflicht-CI-Prüfungen auf Kandidaten-HEAD, reale Chromium-/Firefox-Abnahme und verbleibende Freigabe-Gates nach bestehendem Plan; keine Freigabe aus Quelltests ableiten. Historischer separater Upload-E2E-Test erwartet bereits auf Main einen veralteten Backup-Labelwert ("Noch keine" statt "Keine geprüfte Sicherung"); kein PASS behauptet. Keine neue Bibliothek, keine Migration, keine Änderungen an Mobile-Bundles; Rücknahme per Revert des isolierten Patches möglich.
 
 

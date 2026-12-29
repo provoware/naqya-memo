@@ -16,6 +16,14 @@
 
 ---
 
+[2026-12-29] [BRAIN-HTTP-BOUNDS-SNAPSHOT-20261229] [LOCAL-SAFETY] [REPRODUCED]
+- Befund: unbeschränkte Handler, reine Inaktivitätszeit und getrennte Medien-Pfadprüfung/Öffnung.
+- Schutz: begrenzte Handler/Uploads/Streams, absolute monotone Fristen vor Socket-Empfang; verifizierter privater Snapshot mit Plattenreserve statt zweitem Pfad-Open.
+- Evidence: 16/16 Ausgangstests; 19/19 nach Korrektur (Tröpfcheneingabe, Überlastung/Wiederaufnahme, Upload-Timeout ohne Mutation, gleichgroße Medienänderung, FIFO/Symlink und Platzmangel).
+- Grenze: kein Schutz vor kompromittiertem lokalen Benutzer, kein globales RAM-/Datenträgerlimit; reale Browser-/Release-Evidence offen.
+
+---
+
 [2026-12-23] [BRAIN-HTTP-BOUNDARY-20261223] [LOCAL-SAFETY] [REPRODUCED]
 - Beobachtung: Die lokale Referenz-API akzeptierte Fremd-Host, Fremd-Origin und text/plain-Schreibanfragen; der JSON-Leser wartete auf unbeschränkt deklarierte Längen.
 - Ursache: Loopback-Bindung ohne Host-/Origin-/MIME-Vertrag, direktes Lesen des Content-Length-Wertes.

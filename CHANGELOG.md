@@ -1,3 +1,7 @@
+## [UNRELEASED] – 2026-12-29 · HTTP-Sicherheitsgrenzen (PR #143)
+- Maximal acht Handler, ein Upload und ein Medien-Snapshot; begrenzte HTTP-Header-/Body-Lesefristen, HTTP 408/503 und temporäre Aufräumung. Medien-SHA-256 auf exakt gesendeten Snapshot-Bytes; Schutz gegen gleichgroße Änderungen, FIFO, Links und Platzmangel.
+- 19 isolierte Runtime-Safety-Tests erfolgreich, weitere CI und reale Abnahmen offen; keine neue Laufzeitabhängigkeit oder Releasefreigabe.
+
 ## [UNRELEASED] – 2026-12-23 · NI-20261223-01
 - Linux-Webserver: eindeutiger Loopback-Host, zum Host passender Origin bei Angabe, strikte Medientypen und Längenprüfung vor Mutation; JSON-Limit 8 MiB, Socket-Inaktivitätsgrenze 30 s.
 - Asset-Antworten in 1-MiB-Blöcken bei bestehender Integritätsprüfung; korrekt kodierter Downloadname.

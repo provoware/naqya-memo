@@ -2,12 +2,24 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import io
+import os
+import shutil
+import stat
+import tempfile
+import threading
+import time
+from contextlib import contextmanager
+from http.server import ThreadingHTTPServer
+from uuid import UUID
 import re
 import sqlite3
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from provoware_core.recovery import sha256_file
+from provoware_core.assets import AssetError
 
 
 def ui_file_path(root: Path, request_path: str) -> Path:
@@ -167,3 +179,104 @@ def verified_backup_status(project: Path) -> dict:
             "database_generations": counts["database"], "invalid_generations": invalid,
             "state": "WARNING" if invalid else ("READY" if total else "EMPTY"),
             "label": label}
+
+
+class BoundedHTTPServer(ThreadingHTTPServer):
+    """Bound handler creation, including incomplete request headers."""
+    max_handlers = 8
+    request_queue_size = 16
+
+    def __init__(self, *args, **kwargs):
+        self._handler_slots = threading.BoundedSemaphore(self.max_handlers)
+        self.media_slot = threading.BoundedSemaphore(1)
+        self.upload_slot = threading.BoundedSemaphore(1)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self._handler_slots.acquire(blocking=False):
+            try:
+                request.settimeout(0.05)
+                request.sendall(b"HTTP/1.0 503 Service Unavailable\r\n"
+                                b"Content-Length: 0\r\nConnection: close\r\nRetry-After: 1\r\n\r\n")
+            except OSError:
+                pass
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._handler_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._handler_slots.release()
+
+
+class DeadlineReader(io.RawIOBase):
+    """A read budget checked before each socket recv, not each buffered read."""
+    def __init__(self, connection, inactivity, duration):
+        super().__init__()
+        self.connection = connection
+        self.inactivity = inactivity
+        self.reset(duration)
+
+    def reset(self, duration):
+        self.deadline = time.monotonic() + duration
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("REQUEST_TIMEOUT")
+        previous = self.connection.gettimeout()
+        try:
+            self.connection.settimeout(min(self.inactivity, remaining))
+            return self.connection.recv_into(buffer)
+        finally:
+            self.connection.settimeout(previous)
+
+
+@contextmanager
+def verified_media_snapshot(manager, asset_id, chunk_size=1024 * 1024):
+    """Verify the exact bytes that will be served; never reopen the source."""
+    try:
+        if str(UUID(asset_id)) != asset_id:
+            raise ValueError("Invalid asset ID")
+        manifest = _manifest(manager.manifests, asset_id + ".json")
+        kind, name = manifest.get("kind"), manifest.get("stored_name")
+        size, digest = manifest.get("size_bytes"), manifest.get("sha256")
+        if (manifest.get("asset_id") != asset_id or manifest.get("status") != "ACTIVE"
+                or kind not in ("audio", "document") or not _component(name)
+                or type(size) is not int or not 0 <= size <= manager.quota_bytes
+                or not _digest(digest) or not isinstance(manifest.get("original_name"), str)):
+            raise ValueError("Invalid asset manifest")
+        source = _regular_file(manager.data, kind + "/" + name)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise AssetError("ASSET_MANIFEST_INVALID") from exc
+    # Limit temporary storage and leave headroom for application writes.
+    if shutil.disk_usage(manager.temp).free < size + 64 * 1024 * 1024:
+        raise AssetError("ASSET_TEMP_SPACE_LOW")
+    fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as media, tempfile.TemporaryFile(dir=manager.temp) as snapshot:
+        initial = os.fstat(media.fileno())
+        if not stat.S_ISREG(initial.st_mode) or initial.st_size != size:
+            raise AssetError("ASSET_CHECKSUM_MISMATCH")
+        checksum = hashlib.sha256()
+        remaining = size
+        while remaining:
+            block = media.read(min(chunk_size, remaining))
+            if not block:
+                raise AssetError("ASSET_CHECKSUM_MISMATCH")
+            checksum.update(block)
+            snapshot.write(block)
+            remaining -= len(block)
+        if media.read(1) or checksum.hexdigest() != digest:
+            raise AssetError("ASSET_CHECKSUM_MISMATCH")
+        snapshot.seek(0)
+        yield manifest, snapshot

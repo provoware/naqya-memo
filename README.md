@@ -28,6 +28,9 @@ Die Linux-Oberfläche bleibt an den lokalen Rechner gebunden. Fremde Hosts und b
 
 
 
+**Nachtrag 29.12.2026 (PR #143):** Maximal acht gleichzeitig laufende HTTP-Handler, ein Browserupload und ein Medien-Snapshot. Überlastung wird mit HTTP 503 beantwortet. Neben 30 s Inaktivität gelten 15 s für Header, 60 s JSON und 600 s für Binärupload/Medienstream; produktive Dienstverarbeitung wird nicht zeitlich abgewürgt. Medien werden vor Antwortbeginn in einer privaten temporären Datei mit SHA-256 und Größe verifiziert; bei zu wenig freiem Platz wird sicher abgebrochen (64 MiB Reserve). Kein Vollpuffer im RAM und keine Auslieferung nach erneutem Öffnen der Quelle. Die Snapshotdatei benötigt temporären Plattenplatz; kein harter Prozess-RSS-/Datenträgerlimit und keine Authentifizierung gegen lokale Prozesse. Isoliert 19/19 Runtime-Tests PASS, CI und reale Browserabnahme bleiben offen.
+
+
 ## 🔒 Gate-Vorprüfung ohne Datenänderung · 02.11.2026
 `./RUN_GATE_PREFLIGHT.sh` prüft ausschließlich die **Voraussetzungen** der sechs offenen Gates 01, 02, 03, 04, 06 und 07. `--json` liefert einen maschinenlesbaren Bericht, `--gate 02` prüft gezielt ein Gate. Die Vorprüfung **startet weder Browser-Gates noch ADB/Xcode noch den 8-Stunden-Lauf** und verändert keine kanonischen Gate-Dateien, keine Android-App-Daten und keine Nutzerdaten. `FOUND` bedeutet nur: benötigte Werkzeuge/Pfade sind auffindbar, **niemals realer PASS**. Echte Gate-Abnahmen müssen separat auf geeigneter Hardware mit den ausgewiesenen Befehlen ausgeführt werden. Für Browser-Gates ist die vorhandene Playwright-Bedienungsprüfung erforderlich; bloßes Bildschirmfoto oder Versionsabfrage reichen nicht. iOS benötigt macOS/Xcode und das reale iPhone X. Reale Gates bleiben 1/7, Release NO-GO. Die Nutzer-Endabnahme folgt erst nach technischer Gesamtabnahme, als ausnahmslos letzter Projektschritt.
 
