@@ -62,5 +62,22 @@ class ClassificationTests(unittest.TestCase):
         for name in ("pre-autosave-v0.3.16-r3", "naqya-release-v0.3.16", "pre-autosave-firefox-diagnose-r3"):
             self.assertEqual(mod.classify([".github/workflows/" + name + ".yml"]), {"historical-release"})
 
+    def test_historical_result_matrix(self):
+        for required in (True, False):
+            expected = "success" if required else "skipped"
+            for package in ("success", "failure", "skipped", "cancelled", None, ""):
+                for evidence in ("success", "failure", "skipped", "cancelled", None, ""):
+                    with self.subTest(required=required, package=package, evidence=evidence):
+                        if package == evidence == expected:
+                            mod.verify_historical_results(required, package, evidence)
+                        else:
+                            with self.assertRaises(RuntimeError):
+                                mod.verify_historical_results(required, package, evidence)
+
+    def test_historical_success(self):
+        with patch.object(mod.subprocess, "run") as run:
+            mod.enforce({"historical-release"}, "success", "success")
+            self.assertEqual(run.call_count, 3)
+
 if __name__ == "__main__":
     unittest.main()
