@@ -3,6 +3,9 @@
 import argparse
 import re
 import shutil
+import tempfile
+import os
+import sys
 import subprocess
 
 DOCS = frozenset({"README.md", "TODO.md", "CHANGELOG.md", "BRAIN.md",
@@ -34,7 +37,13 @@ def changed_paths(base, head):
 def enforce(groups):
     # Historical evidence is not interchangeable with current platform evidence.
     if "historical-release" in groups:
-        raise RuntimeError("Historical release evidence gate not wired; promotion blocked")
+        helper = "ci/pre_autosave_v0.3.16_r3/cloud_gate_helper.py"
+        with tempfile.TemporaryDirectory(prefix="naqya-integrity-") as temp:
+            env = dict(os.environ, RUNNER_TEMP=temp)
+            for args in (["reconstruct", "--out-base", temp], ["source-lock"], ["syntax"]):
+                subprocess.run([sys.executable, "-S", helper, *args],
+                               env=env, check=True, timeout=120)
+        raise RuntimeError("Historical integrity checked; full platform evidence still required")
     if "platform" in groups:
         missing = [name for name in ("bash", "node", "python3", "kotlinc", "swiftc", "plutil") if shutil.which(name) is None]
         if missing:
