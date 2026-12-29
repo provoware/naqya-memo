@@ -15,7 +15,7 @@ def classify(paths):
     for path in paths:
         if path in DOCS or (path.startswith("docs/") and path.endswith(".md")):
             continue
-        if path.startswith(("releases/", "ci/")):
+        if path.startswith(("releases/", "ci/")) or path in {".github/workflows/pre-autosave-v0.3.16-r3.yml", ".github/workflows/naqya-release-v0.3.16.yml", ".github/workflows/pre-autosave-firefox-diagnose-r3.yml"}:
             groups.add("historical-release")
         elif path.startswith(("platform/", "app/", "core/", "ui/", "dist/")):
             groups.add("platform")
