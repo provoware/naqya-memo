@@ -2,6 +2,7 @@
 """Classify both sides of changes; unknown paths require additional checks."""
 import argparse
 import re
+import shutil
 import subprocess
 
 DOCS = frozenset({"README.md", "TODO.md", "CHANGELOG.md", "BRAIN.md",
@@ -35,6 +36,9 @@ def enforce(groups):
     if "historical-release" in groups:
         raise RuntimeError("Historical release evidence gate not wired; promotion blocked")
     if "platform" in groups:
+        missing = [name for name in ("bash", "node", "python3", "kotlinc", "swiftc", "plutil") if shutil.which(name) is None]
+        if missing:
+            raise RuntimeError("Missing platform tools: " + ", ".join(missing))
         subprocess.run(["bash", "RUN_MOBILE_RUNTIME_ACCEPTANCE.sh"],
                        check=True, timeout=300)
     # Review-class changes still require all ordinary source-contracts steps.
