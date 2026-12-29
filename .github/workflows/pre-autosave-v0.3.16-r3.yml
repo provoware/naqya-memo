@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pre-autosave-v0.3.16-r3-${{ github.ref }}
-  cancel-in-progress: true
+  group: pre-autosave-v0.3.16-r3-${{ github.ref }}-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 env:
   HELPER: ci/pre_autosave_v0.3.16_r3/cloud_gate_helper.py
