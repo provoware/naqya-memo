@@ -6,6 +6,7 @@ on:
       - "releases/Provoware_Naqya_Memo_Tool_2026/v0.3.16/**"
       - ".github/workflows/naqya-release-v0.3.16.yml"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
