@@ -480,3 +480,11 @@
 - gezielte Regression 57/57 PASS
 - Browser-Visual-PASS im aktuellen Build-Runner nicht behauptet
 
+
+
+## LR-01/LR-02 – aktuelle Produktlinie (#110)
+
+- Baseline 0.12.2.3 und Git-Anker `d2c30ad6c1c7c346d4f0d665d58e150c849e8c69` dokumentiert.
+- Herkunftsprüfer und Regressionstests implementiert; Quality-CI mit vollständiger Historie angebunden.
+- Offen: CI-Evidence am PR-HEAD, unabhängige Pflichtvertrag-Pins und historische Recovery-Qualifikation.
+- Feature-Freeze und NO-GO bleiben unverändert. Kein Device-PASS und keine Release-Freigabe.
