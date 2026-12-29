@@ -614,3 +614,10 @@ Ein TODO darf nur abgehakt werden, wenn:
 - Drei Blob-Pins aus dem Main-Anker; fehlende oder veränderte Verträge werden abgelehnt.
 - Doppelte JSON-Schlüssel, Symlink-Pfade und echte Git-Abstammung durch Regressionstests abgedeckt (implementiert, CI-Nachweis ausstehend).
 - Sicherheitscommits: `168b61e`, `342f6e4`. Historische Recovery bleibt offen; Release NO-GO.
+
+
+### #50 – Bedingte Plattformprüfung
+
+- Branch-Pflichtcheck source-contracts für everyone bestätigt; Negativ-PR #145 geschlossen ohne Merge, Run 52596538471 FAILURE wie erwartet, mergeable_state=blocked.
+- Klassifizierung und 12 Regressionstests implementiert; Plattformänderungen erzwingen RUN_MOBILE_RUNTIME_ACCEPTANCE.sh (300 s), fehlende Werkzeuge/Fehler blockieren.
+- Historische Release-Änderungen bleiben bis Evidence-Anbindung gesperrt. Unbekannte Pfade erhalten reguläre Source-CI; weitere Zuordnung offen. Kein Device-PASS. CI am neuen HEAD ausstehend.
