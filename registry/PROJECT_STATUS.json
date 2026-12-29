@@ -211,7 +211,10 @@
     "issue": 50,
     "status": "PARTIAL_IMPLEMENTATION_PENDING_CI",
     "platform_source_acceptance": "required_on_classified_platform_changes",
-    "historical_release": "BLOCKED_UNTIL_EVIDENCE_WIRED",
-    "device_pass": false
+    "historical_release": "INTEGRITY_CHECKS_THEN_BLOCK_PENDING_FULL_EVIDENCE",
+    "device_pass": false,
+    "unknown_paths": "BLOCKED",
+    "runner_inventory": "IMPLEMENTED_NOT_QUALIFIED",
+    "regression_tests": 14
   }
 }
