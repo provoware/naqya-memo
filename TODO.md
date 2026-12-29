@@ -621,3 +621,8 @@ Ein TODO darf nur abgehakt werden, wenn:
 - Branch-Pflichtcheck source-contracts für everyone bestätigt; Negativ-PR #145 geschlossen ohne Merge, Run 52596538471 FAILURE wie erwartet, mergeable_state=blocked.
 - Klassifizierung und 12 Regressionstests implementiert; Plattformänderungen erzwingen RUN_MOBILE_RUNTIME_ACCEPTANCE.sh (300 s), fehlende Werkzeuge/Fehler blockieren.
 - Historische Release-Änderungen bleiben bis Evidence-Anbindung gesperrt. Unbekannte Pfade erhalten reguläre Source-CI; weitere Zuordnung offen. Kein Device-PASS. CI am neuen HEAD ausstehend.
+
+
+### #50 – weitere Gate-Härtung
+
+Unbekannte Pfade blockieren; bekannte CI-/Registry-/Test-/Tool-Pfade bleiben Standard-CI. Historische Integritätsprüfungen reconstruct/source-lock/syntax laufen vor der weiterhin verbindlichen Evidence-Sperre. Compiler-Vorprüfung und Runner-Inventar implementiert, 14 Regressionstests; echte Runner-Qualifizierung und finale CI offen. Kein Device-PASS.
