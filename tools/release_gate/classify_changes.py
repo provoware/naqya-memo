@@ -41,7 +41,7 @@ def verify_historical_results(required, package, evidence):
     if package != expected or evidence != expected:
         raise RuntimeError("Historical workflow result mismatch")
 
-def enforce(groups, package=None, evidence=None):
+def enforce(groups, package=None, evidence=None, platform_result=None):
     if groups - {"platform", "historical-release", "review"}:
         raise RuntimeError("Unclassified change; explicit gate mapping required")
     # Historical evidence is not interchangeable with current platform evidence.
@@ -53,7 +53,11 @@ def enforce(groups, package=None, evidence=None):
                 subprocess.run([sys.executable, "-S", helper, *args],
                                env=env, check=True, timeout=120)
         verify_historical_results(True, package, evidence)
-    if "platform" in groups:
+    if platform_result is not None:
+        expected = "success" if "platform" in groups else "skipped"
+        if platform_result != expected:
+            raise RuntimeError("Native platform workflow result mismatch")
+    elif "platform" in groups:
         missing = [name for name in ("bash", "node", "python3", "kotlinc", "swiftc", "plutil") if shutil.which(name) is None]
         if missing:
             raise RuntimeError("Missing platform tools: " + ", ".join(missing))
@@ -69,7 +73,7 @@ def main():
     args = parser.parse_args()
     groups = classify(changed_paths(args.base, args.head))
     print("Change classes:", ",".join(sorted(groups)) or "documentation-only")
-    enforce(groups, os.environ.get("PACKAGE_RESULT"), os.environ.get("EVIDENCE_RESULT"))
+    enforce(groups, os.environ.get("PACKAGE_RESULT"), os.environ.get("EVIDENCE_RESULT"), os.environ.get("PLATFORM_RESULT"))
     return 0
 
 if __name__ == "__main__":
