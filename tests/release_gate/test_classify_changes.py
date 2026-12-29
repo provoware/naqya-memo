@@ -39,8 +39,10 @@ class ClassificationTests(unittest.TestCase):
             with self.assertRaises(mod.subprocess.CalledProcessError):
                 mod.enforce({"platform"})
     def test_historical_blocked(self):
-        with self.assertRaises(RuntimeError):
-            mod.enforce({"historical-release"})
+        with patch.object(mod.subprocess, "run") as run:
+            with self.assertRaises(RuntimeError):
+                mod.enforce({"historical-release"})
+            self.assertEqual(run.call_count, 3)
     def test_docs_no_extra(self):
         with patch.object(mod.subprocess, "run") as run:
             mod.enforce(set())
