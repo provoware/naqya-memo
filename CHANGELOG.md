@@ -507,3 +507,7 @@
 ### #50 – weitere Gate-Härtung
 
 Unbekannte Pfade blockieren; bekannte CI-/Registry-/Test-/Tool-Pfade bleiben Standard-CI. Historische Integritätsprüfungen reconstruct/source-lock/syntax laufen vor der weiterhin verbindlichen Evidence-Sperre. Compiler-Vorprüfung und Runner-Inventar implementiert, 14 Regressionstests; echte Runner-Qualifizierung und finale CI offen. Kein Device-PASS.
+
+
+### P0 Evidence-Kopplung — 2026-12-29
+Ubuntu-Standard-CI und native macOS-Quellcodeprüfung getrennt; historische Paket- und PRE-AUTOSAVE-Prüfungen als verpflichtende Abhängigkeiten. PR #148 HEAD 9526fbf: Klassifizierung, Paketprüfung und Source-Lock erfolgreich; Plattformmatrix offen. Kombinierter Test #149 HEAD 5d9e4de: Klassifizierung und Paketprüfung erfolgreich, weitere Nachweise offen. Keine Integrationsfreigabe, kein Device-PASS. Historische und aktuelle Release-Entscheidung bleiben getrennt. Nächster Schritt: vollständige CI am finalen HEAD und erneute kombinierte Abnahme.

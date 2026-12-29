@@ -15,7 +15,7 @@ def classify(paths):
     for path in paths:
         if path in DOCS or (path.startswith("docs/") and path.endswith(".md")):
             continue
-        if path.startswith(("releases/", "ci/")):
+        if path.startswith(("releases/", "ci/")) or path in {".github/workflows/pre-autosave-v0.3.16-r3.yml", ".github/workflows/naqya-release-v0.3.16.yml", ".github/workflows/pre-autosave-firefox-diagnose-r3.yml"}:
             groups.add("historical-release")
         elif path.startswith(("platform/", "app/", "core/", "ui/", "dist/")):
             groups.add("platform")
@@ -36,7 +36,12 @@ def changed_paths(base, head):
         raise ValueError("Incomplete diff")
     return [p.decode("utf-8", errors="surrogateescape") for p in raw.split(b"\0") if p]
 
-def enforce(groups):
+def verify_historical_results(required, package, evidence):
+    expected = "success" if required else "skipped"
+    if package != expected or evidence != expected:
+        raise RuntimeError("Historical workflow result mismatch")
+
+def enforce(groups, package=None, evidence=None, platform_result=None):
     if groups - {"platform", "historical-release", "review"}:
         raise RuntimeError("Unclassified change; explicit gate mapping required")
     # Historical evidence is not interchangeable with current platform evidence.
@@ -47,8 +52,12 @@ def enforce(groups):
             for args in (["reconstruct", "--out-base", temp], ["source-lock"], ["syntax"]):
                 subprocess.run([sys.executable, "-S", helper, *args],
                                env=env, check=True, timeout=120)
-        raise RuntimeError("Historical integrity checked; full platform evidence still required")
-    if "platform" in groups:
+        verify_historical_results(True, package, evidence)
+    if platform_result is not None:
+        expected = "success" if "platform" in groups else "skipped"
+        if platform_result != expected:
+            raise RuntimeError("Native platform workflow result mismatch")
+    elif "platform" in groups:
         missing = [name for name in ("bash", "node", "python3", "kotlinc", "swiftc", "plutil") if shutil.which(name) is None]
         if missing:
             raise RuntimeError("Missing platform tools: " + ", ".join(missing))
@@ -64,7 +73,7 @@ def main():
     args = parser.parse_args()
     groups = classify(changed_paths(args.base, args.head))
     print("Change classes:", ",".join(sorted(groups)) or "documentation-only")
-    enforce(groups)
+    enforce(groups, os.environ.get("PACKAGE_RESULT"), os.environ.get("EVIDENCE_RESULT"), os.environ.get("PLATFORM_RESULT"))
     return 0
 
 if __name__ == "__main__":

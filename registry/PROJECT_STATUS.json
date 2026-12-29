@@ -209,12 +209,16 @@
   },
   "conditional_platform_gate": {
     "issue": 50,
-    "status": "PARTIAL_IMPLEMENTATION_PENDING_CI",
+    "status": "IMPLEMENTED_PENDING_FULL_CI",
     "platform_source_acceptance": "required_on_classified_platform_changes",
-    "historical_release": "INTEGRITY_CHECKS_THEN_BLOCK_PENDING_FULL_EVIDENCE",
+    "historical_release": "REQUIRED_SAME_RUN_PACKAGE_AND_EVIDENCE",
     "device_pass": false,
     "unknown_paths": "BLOCKED",
     "runner_inventory": "IMPLEMENTED_NOT_QUALIFIED",
-    "regression_tests": 14
+    "regression_tests": 14,
+    "standard_runner": "ubuntu-latest",
+    "native_runner": "macos-latest",
+    "observed_test_head": "9526fbf5ff64aeaf88297b031a7c0d23b516df50",
+    "combined_test_pr": 149
   }
 }
