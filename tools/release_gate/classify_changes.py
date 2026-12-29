@@ -19,8 +19,10 @@ def classify(paths):
             groups.add("historical-release")
         elif path.startswith(("platform/", "app/", "core/", "ui/", "dist/")):
             groups.add("platform")
-        else:
+        elif path.startswith(("tools/", "tests/", "registry/", ".github/")):
             groups.add("review")
+        else:
+            groups.add("unknown")
     return groups
 
 def changed_paths(base, head):
@@ -35,6 +37,8 @@ def changed_paths(base, head):
     return [p.decode("utf-8", errors="surrogateescape") for p in raw.split(b"\0") if p]
 
 def enforce(groups):
+    if groups - {"platform", "historical-release", "review"}:
+        raise RuntimeError("Unclassified change; explicit gate mapping required")
     # Historical evidence is not interchangeable with current platform evidence.
     if "historical-release" in groups:
         helper = "ci/pre_autosave_v0.3.16_r3/cloud_gate_helper.py"
