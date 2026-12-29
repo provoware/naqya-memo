@@ -46,6 +46,13 @@ jobs:
           if [ -f ui/reference_web/mobile/mobile_bootstrap.js ]; then node --check ui/reference_web/mobile/mobile_bootstrap.js; fi
           if [ -f ui/reference_web/mobile/mobile_acceptance.js ]; then node --check ui/reference_web/mobile/mobile_acceptance.js; fi
 
+      - name: Change classification and regression
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python -S tests/release_gate/test_classify_changes.py
+          python -S tools/release_gate/classify_changes.py "$BASE_SHA" "$HEAD_SHA"
       - name: Product lineage (current baseline)
         run: |
           python -S tools/release_gate/verify_product_lineage.py
