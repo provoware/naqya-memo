@@ -79,5 +79,18 @@ class ClassificationTests(unittest.TestCase):
             mod.enforce({"historical-release"}, "success", "success")
             self.assertEqual(run.call_count, 3)
 
+    def test_native_result_matrix(self):
+        for required in (True, False):
+            groups = {"platform"} if required else set()
+            expected = "success" if required else "skipped"
+            for result in ("success", "failure", "skipped", "cancelled", "", "unknown"):
+                with self.subTest(required=required, result=result), patch.object(mod.subprocess, "run") as run:
+                    if result == expected:
+                        mod.enforce(groups, platform_result=result)
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            mod.enforce(groups, platform_result=result)
+                    run.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
