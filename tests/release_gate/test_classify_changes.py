@@ -30,5 +30,21 @@ class ClassificationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mod.changed_paths("a"*40, "b"*40)
 
+    def test_platform_enforced(self):
+        with patch.object(mod.subprocess, "run") as run:
+            mod.enforce({"platform"})
+            run.assert_called_once_with(["bash", "RUN_MOBILE_RUNTIME_ACCEPTANCE.sh"], check=True, timeout=300)
+    def test_platform_failure(self):
+        with patch.object(mod.subprocess, "run", side_effect=mod.subprocess.CalledProcessError(1, ["bash"])):
+            with self.assertRaises(mod.subprocess.CalledProcessError):
+                mod.enforce({"platform"})
+    def test_historical_blocked(self):
+        with self.assertRaises(RuntimeError):
+            mod.enforce({"historical-release"})
+    def test_docs_no_extra(self):
+        with patch.object(mod.subprocess, "run") as run:
+            mod.enforce(set())
+            run.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
