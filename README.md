@@ -22,6 +22,10 @@
 **Nächster erlaubter Schritt:** Nach grünem automatischem Konsolidierungs-Gate ausschließlich reale Release-Gates schließen: Gate 01 8h-Soak, danach Gates 02-04 auf realem Linux, anschließend Gates 06-07 auf echten Mobilgeräten.
 <!-- NAQYA_RELEASE_STATE:END -->
 
+## Gate 06 · APK-Identität und Signatur (29.12.2026, PR #140)
+
+Vor Installation **beider** APKs müssen Android SDK `apksigner` und `apkanalyzer` im PATH verfügbar sein. Prüfen: SHA-256, gültige und voneinander getrennte Signaturzertifikate, Paket/V0.12.2, Debug- bzw. Non-Debuggable-Flag. Prüfe nach jeder Installation den tatsächlichen einzelnen base.apk-Inhalt via privatem temporärem ADB-Pull. Falsche oder fehlende Angaben blockieren Gate 06; eine positive numerische PID ist Pflicht. Signaturgültigkeit ist keine unabhängige Vertrauensprüfung des Herausgebers; keine Signaturschlüssel werden gespeichert. Geräteaktionen nur auf einem ausdrücklich isolierten Abnahmegerät, da die vorhandene Prüffolge App-Daten zurücksetzt. Synthetische Prüfungen (24 Android, 26 Evidence, 3 Preflight) erfolgreich; echte Geräteabnahme und CI separat, Release weiterhin NO-GO.
+
 ## 🔐 Android Gate 06 – Installationsmeldung verbindlich prüfen (02.11.2026)
 
 **PR #140:** Sowohl Debug- als auch signierte Release-APK müssen bei `adb install -r` Rückgabecode 0 **und** eine abschließende `Success`-Zeile liefern. `Failure` trotz Exitcode 0 führt zu `BLOCKED` (`ACCEPTANCE_APK_INSTALL_FAILED` bzw. `RELEASE_APK_INSTALL_FAILED`), bevor die jeweilige Paketabfrage beginnt. Zwei synthetische Negativtests ergänzt; echte Android-Abnahme weiterhin offen (1/7 reale Gates, NO-GO).

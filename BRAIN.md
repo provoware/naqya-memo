@@ -16,6 +16,13 @@
 
 ---
 
+[2026-12-29] [BRAIN-ANDROID-APK-IDENTITY-20261229] [RELEASE-GATE-SAFETY] [REPRODUCED]
+- Befund: Exitcode/Versionsname und nichtleere PID reichten für PASS; APK-Signatur, Debugflag und installierte Identität fehlten.
+- Schutz: SHA-256, gültige getrennte Signer-Fingerabdrücke und SDK-Manifestprüfung vor Installation; privater Pull der einzelnen base.apk, PID-Vertrag und kanonische Evidence-Felder.
+- Evidence: 24 Android-, 26 Evidence- und 3 Preflight-Tests mit synthetischen Daten bestanden. Keine reale Geräte-Evidence; V0.12.2 NO-GO. Kein Beweis der vertrauenswürdigen Herausgeberidentität ohne unabhängigen Zertifikat-Pin.
+
+---
+
 [2026-11-02] [BRAIN-GATE06-INSTALL-OUTPUT-20261102] [RELEASE-GATE-SAFETY] [CONFIRMED-IN-SOURCE]
 - Befund: Debug- und Release-Installation prüften nur den ADB-Exitcode; eine widersprüchliche Failure-Ausgabe mit Exitcode 0 konnte die spätere Paketprüfung erreichen.
 - Schutz: Beide Installationsschritte verlangen abschließende Success-Zeile und Exitcode 0, sonst BLOCKED mit Fehlerklasse und failed_step=install -r.

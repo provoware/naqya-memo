@@ -202,6 +202,7 @@
     "user_final_acceptance": "LAST_STEP_ONLY",
     "validation": "SOURCE_CI_REQUIRED"
   },
+  "android_apk_attestation_20261229": "SOURCE_CANDIDATE_53_SYNTHETIC_TESTS_PASS_CI_PENDING",
   "android_adb_command_fail_closed_20261102": {
     "state": "SOURCE_CI_PASS_REAL_DEVICE_PENDING",
     "failure_classes": [

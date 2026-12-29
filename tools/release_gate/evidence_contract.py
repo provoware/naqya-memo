@@ -124,8 +124,28 @@ def read_gate(root: Path, number: str, name: str) -> dict:
             "adb", "acceptance_apk", "release_apk", "serial",
             "model", "sdk", "release_pid",
         )
+        def sha256(value):
+            return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+        def certificates(value):
+            return isinstance(value, list) and bool(value) and all(sha256(item) for item in value)
+        debug_hash = data.get("acceptance_apk_sha256")
+        release_hash = data.get("release_apk_sha256")
+        debug_certs = data.get("acceptance_signer_sha256")
+        release_certs = data.get("release_signer_sha256")
+        pid = data.get("release_pid")
+        valid_artifacts = (
+            sha256(debug_hash) and sha256(release_hash) and debug_hash != release_hash
+            and data.get("acceptance_installed_apk_sha256") == debug_hash
+            and data.get("release_installed_apk_sha256") == release_hash
+            and data.get("acceptance_debuggable") is True
+            and data.get("release_debuggable") is False
+            and certificates(debug_certs) and certificates(release_certs)
+            and not set(debug_certs) & set(release_certs)
+            and isinstance(pid, str)
+            and re.fullmatch(r"[1-9][0-9]*(?: +[1-9][0-9]*)*", pid) is not None
+        )
         valid_device = (
-            data.get("package") == "de.provoware.naqya"
+            valid_artifacts and data.get("package") == "de.provoware.naqya"
             and data.get("runtime_source") == "V0.12.2"
             and all(
                 isinstance(data.get(field), str) and bool(data[field].strip())

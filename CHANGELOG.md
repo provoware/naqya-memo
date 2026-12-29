@@ -1,3 +1,7 @@
+## [UNRELEASED] – 2026-12-29 · Gate 06 Artefakt-Attestierung
+- Debug-/Release-APK vor Mutation getrennt signatur-, manifest- und hashprüfen; einzelne installierte base.apk per privatem Pull verifizieren, positive PID erzwingen.
+- Evidence-Contract und Vorprüfung verschärft; 24 Android-, 26 Evidence- und 3 Preflight-Tests synthetisch erfolgreich. Keine Geräte-/Releasefreigabe.
+
 ## [UNRELEASED] – 2026-11-02 · Android-APK-Installation nur mit bestätigtem Erfolg
 - Gate 06 akzeptiert Debug- und signierte Release-Installation nur bei Exitcode 0 und abschließender `Success`-Zeile. Eine `Failure`-Meldung trotz Exitcode 0 blockiert vor der jeweiligen Paketabfrage.
 - Zwei synthetische Negativtests; keine neuen Abhängigkeiten, keine Wiederholungen. Reale Android-Evidence weiterhin BLOCKED; NO-GO (1/7).

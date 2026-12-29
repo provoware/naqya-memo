@@ -168,6 +168,14 @@ class EvidenceIdentityTests(unittest.TestCase):
             "verify_result": {"mode": "verify", "status": "PASS"},
             "release_version_name": "0.12.2",
             "release_pid": "1234",
+            "acceptance_apk_sha256": "a" * 64,
+            "release_apk_sha256": "b" * 64,
+            "acceptance_installed_apk_sha256": "a" * 64,
+            "release_installed_apk_sha256": "b" * 64,
+            "acceptance_signer_sha256": ["c" * 64],
+            "release_signer_sha256": ["d" * 64],
+            "acceptance_debuggable": True,
+            "release_debuggable": False,
         }
 
     def test_android_bare_pass_is_invalid(self):
@@ -187,6 +195,10 @@ class EvidenceIdentityTests(unittest.TestCase):
             "adb", "acceptance_apk", "release_apk", "serial", "model",
             "sdk", "release_pid", "devices", "reminder_fired",
             "run_result", "verify_result", "release_version_name",
+            "acceptance_apk_sha256", "release_apk_sha256",
+            "acceptance_installed_apk_sha256", "release_installed_apk_sha256",
+            "acceptance_signer_sha256", "release_signer_sha256",
+            "acceptance_debuggable", "release_debuggable",
         ):
             with self.subTest(missing=missing):
                 partial = dict(full)
@@ -199,6 +211,16 @@ class EvidenceIdentityTests(unittest.TestCase):
             ("verify_result", {"mode": "run", "status": "PASS"}),
             ("reminder_fired", 1),
             ("release_pid", " "),
+            ("release_pid", "0"),
+            ("release_pid", "not-a-pid"),
+            ("release_pid", "123\nerror"),
+            ("release_apk_sha256", "a" * 64),
+            ("release_installed_apk_sha256", "e" * 64),
+            ("acceptance_signer_sha256", []),
+            ("release_signer_sha256", ["c" * 64]),
+            ("release_signer_sha256", ["invalid"]),
+            ("release_debuggable", True),
+            ("acceptance_debuggable", 1),
         ):
             with self.subTest(field=field):
                 partial = dict(full)

@@ -22,6 +22,13 @@
 **Nächster erlaubter Schritt:** Nach grünem automatischem Konsolidierungs-Gate ausschließlich reale Release-Gates schließen: Gate 01 8h-Soak, danach Gates 02-04 auf realem Linux, anschließend Gates 06-07 auf echten Mobilgeräten.
 <!-- NAQYA_RELEASE_STATE:END -->
 
+## Gate 06 · Artefakt-Attestierung 29.12.2026
+- [x] P0 · APK-SHA-256, gültige getrennte Zertifikate, Paket/Version/Debugflag vor Geräte-Mutation prüfen; installierte base.apk mit Prüfsumme abgleichen, PID validieren. Synthetische Negativfälle und vollständiger simulierter Ablauf geprüft.
+- [x] P0 · Kanonischer Evidence-Contract weist alte/unvollständige PASS-Dateien ab; Preflight verlangt SDK-Werkzeuge im PATH. 24 Android-, 26 Evidence- und 3 Preflight-Tests lokal PASS.
+- [ ] P0 · CI am endgültigen HEAD; echte signierte Artefakte, isoliertes physisches Android-Gerät und getrennte iOS-/Linux-Gates nach bestehender Reihenfolge. Keine Freigabe aus Simulation oder Signatur ohne Publisher-Vertrauensnachweis.
+
+
+
 ## 🔐 Android Gate 06 – Installationsrückmeldung (02.11.2026)
 
 - [x] 2026-11-02 | P0 · Gate 06 | Bei Debug- und signierter Release-APK eine abschließende ADB-`Success`-Zeile zusätzlich zu Exitcode 0 verlangen (PR #140) | prüfen: zwei synthetische Negativtests mit `Failure` trotz Exitcode 0, keine nachfolgende Paketabfrage | fertig wenn: `BLOCKED` mit Fehlerklasse und Schritt statt falschem PASS; reale Android-Abnahme separat offen.

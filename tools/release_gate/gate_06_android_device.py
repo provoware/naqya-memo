@@ -1,5 +1,5 @@
 from pathlib import Path
-import datetime,json,os,shutil,subprocess,time,re
+import datetime,json,os,shutil,subprocess,time,re,hashlib,tempfile
 ROOT=Path(__file__).resolve().parents[2]
 E=ROOT/'registry/evidence/v0.12.2/gates/GATE_06_ANDROID_DEVICE.json';E.parent.mkdir(parents=True,exist_ok=True)
 adb=shutil.which('adb'); apk_env=os.environ.get('PROVOWARE_ANDROID_ACCEPTANCE_APK') or os.environ.get('PROVOWARE_ANDROID_APK'); apk=Path(apk_env).expanduser() if apk_env else None; rel_env=os.environ.get('PROVOWARE_ANDROID_RELEASE_APK'); release_apk=Path(rel_env).expanduser() if rel_env else None
@@ -54,6 +54,74 @@ if sdk_result.returncode!=0 or not sdk.isdecimal() or int(sdk)<=0:
  out['failed_step']='shell getprop ro.build.version.sdk'
  out['reason']='Android SDK version could not be verified; required permissions are unknown.'
  save()
+# Validate both supplied APKs before any install, clear or uninstall.
+def blocked_artifact(reason, step, failure_class='APK_ATTESTATION_FAILED'):
+ out.update(reason=reason, failed_step=step, failure_class=failure_class)
+ save()
+def sha(path):
+ with path.open('rb') as stream:
+  return hashlib.file_digest(stream,'sha256').hexdigest()
+signer=shutil.which('apksigner'); analyzer=shutil.which('apkanalyzer')
+if not signer or not analyzer:
+ blocked_artifact('Android SDK apksigner and apkanalyzer must be available on PATH.','SDK tools')
+def sdk_cmd(args):
+ try:
+  result=subprocess.run(args,text=True,capture_output=True,timeout=60)
+ except (subprocess.TimeoutExpired,OSError) as exc:
+  blocked_artifact(f'APK inspection failed ({type(exc).__name__}).',Path(args[0]).name)
+ if result.returncode!=0:
+  blocked_artifact('APK inspection command failed.',Path(args[0]).name)
+ return result.stdout.strip()
+def attest(path, prefix, debuggable):
+ try:
+  digest=sha(path)
+ except OSError:
+  blocked_artifact('APK could not be read.',prefix+' hash')
+ signatures=sdk_cmd([signer,'verify','--print-certs',str(path)])
+ certs=sorted(set(x.lower() for x in re.findall(r'^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-fA-F]{64})$',signatures,re.M)))
+ if not certs:
+  blocked_artifact('APK has no verified signing certificate digest.',prefix+' signature')
+ package=sdk_cmd([analyzer,'manifest','application-id',str(path)])
+ version=sdk_cmd([analyzer,'manifest','version-name',str(path)])
+ debug=sdk_cmd([analyzer,'manifest','debuggable',str(path)])
+ if package!=pkg or version!='0.12.2' or debug!=str(debuggable).lower():
+  blocked_artifact('APK package, version or debuggable status does not match.',prefix+' manifest')
+ try:
+  if sha(path)!=digest:
+   blocked_artifact('APK changed during inspection.',prefix+' hash')
+ except OSError:
+  blocked_artifact('APK could not be re-read.',prefix+' hash')
+ out[prefix+'_apk_sha256']=digest
+ out[prefix+'_signer_sha256']=certs
+ out[prefix+'_debuggable']=debuggable
+attest(apk,'acceptance',True)
+attest(release_apk,'release',False)
+if (out['acceptance_apk_sha256']==out['release_apk_sha256'] or
+    set(out['acceptance_signer_sha256']) & set(out['release_signer_sha256'])):
+ blocked_artifact('Debug and release APK content and signing certificates must be distinct.','artifact identity')
+def verify_installed(prefix):
+ result=cmd(['shell','pm','path',pkg])
+ # Gate accepts one base APK only, not a split package or arbitrary device path.
+ lines=result.stdout.strip().splitlines()
+ if result.returncode!=0 or len(lines)!=1 or not re.fullmatch(r'package:/[A-Za-z0-9_./=+~-]+/base\.apk',lines[0]):
+  blocked_artifact('Installed base APK path could not be verified.',prefix+' pm path','INSTALLED_APK_MISMATCH')
+ remote=lines[0][len('package:'):]
+ try:
+  with tempfile.TemporaryDirectory(prefix='naqya-apk-check-') as folder:
+   local=Path(folder)/'base.apk'
+   pulled=cmd(['pull',remote,str(local)],120)
+   if pulled.returncode!=0 or not local.is_file() or local.is_symlink() or sha(local)!=out[prefix+'_apk_sha256']:
+    blocked_artifact('Installed APK bytes do not match inspected artifact.',prefix+' adb pull','INSTALLED_APK_MISMATCH')
+ except OSError:
+  blocked_artifact('Installed APK could not be inspected locally.',prefix+' adb pull','INSTALLED_APK_MISMATCH')
+ out[prefix+'_installed_apk_sha256']=out[prefix+'_apk_sha256']
+def assert_unchanged(path,prefix):
+ try:
+  if sha(path)!=out[prefix+'_apk_sha256']:
+   blocked_artifact('APK changed before installation.',prefix+' hash')
+ except OSError:
+  blocked_artifact('APK could not be re-read.',prefix+' hash')
+assert_unchanged(apk,'acceptance')
 ins=cmd(['install','-r',str(apk)],60);out['install_output']=(ins.stdout+ins.stderr)[-2000:]
 # ADB can return success exit status with a failure message; do not reuse an older installed APK.
 if ins.returncode!=0 or ins.stdout.strip().splitlines()[-1:]!=['Success']:
@@ -61,6 +129,7 @@ if ins.returncode!=0 or ins.stdout.strip().splitlines()[-1:]!=['Success']:
  out['failed_step']='install -r'
  out['reason']='Debug acceptance APK installation was not confirmed by ADB Success.'
  save()
+verify_installed('acceptance')
 # Clean application data, then grant only permissions explicitly required by the acceptance run.
 cleared=cmd(['shell','pm','clear',pkg])
 # A previous app session must not supply data for this fresh acceptance attempt.
@@ -120,6 +189,7 @@ verify=parse_acceptance(verify_logs,'verify');out['verify_result']=verify
 if not (verify_launch.returncode==0 and verify and verify.get('status')=='PASS'):
  out['reason']='Initial Android run passed, but persistence verification after process restart failed.';save()
 # Acceptance hooks are deliberately disabled in non-debuggable release. Uninstall debug APK, then prove signed release installs and launches normally.
+assert_unchanged(release_apk,'release')
 uninstalled=cmd(['uninstall',pkg],60)
 # A failed debug removal must never be mistaken for a clean signed-release install.
 if uninstalled.returncode!=0 or uninstalled.stdout.strip()!='Success':
@@ -127,6 +197,7 @@ if uninstalled.returncode!=0 or uninstalled.stdout.strip()!='Success':
  out['failed_step']='uninstall'
  out['reason']='Debug acceptance APK could not be removed; signed release verification must not run.'
  save()
+assert_unchanged(release_apk,'release')
 rel=cmd(['install','-r',str(release_apk)],60);out['release_install_output']=(rel.stdout+rel.stderr)[-2000:]
 # A failed release install must not be certified by a previously installed package.
 if rel.returncode!=0 or rel.stdout.strip().splitlines()[-1:]!=['Success']:
@@ -134,6 +205,7 @@ if rel.returncode!=0 or rel.stdout.strip().splitlines()[-1:]!=['Success']:
  out['failed_step']='install -r'
  out['reason']='Signed release APK installation was not confirmed by ADB Success.'
  save()
+verify_installed('release')
 release_info_result=cmd(['shell','dumpsys','package',pkg])
 # A failed metadata query must not certify the signed release using partial stdout.
 if release_info_result.returncode!=0:
@@ -145,7 +217,7 @@ release_info=release_info_result.stdout;rv=re.search(r'versionName=([^\s]+)',rel
 normal=cmd(['shell','am','start','-W','-n',f'{pkg}/.MainActivity']);out['release_launch_output']=(normal.stdout+normal.stderr)[-1600:]
 time.sleep(2);pid_result=cmd(['shell','pidof',pkg]);pid=pid_result.stdout.strip()
 # A failed process query cannot prove the signed release is running.
-if pid_result.returncode!=0:
+if pid_result.returncode!=0 or not re.fullmatch(r'[1-9][0-9]*(?: +[1-9][0-9]*)*',pid):
  out['failure_class']='RELEASE_PROCESS_QUERY_FAILED'
  out['failed_step']='shell pidof'
  out['reason']='Signed release process could not be verified.'
