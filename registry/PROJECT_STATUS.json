@@ -206,5 +206,12 @@
     "required_ancestor_sha": "d2c30ad6c1c7c346d4f0d665d58e150c849e8c69",
     "contract_pins_pending": false,
     "validation_pending": true
+  },
+  "conditional_platform_gate": {
+    "issue": 50,
+    "status": "PARTIAL_IMPLEMENTATION_PENDING_CI",
+    "platform_source_acceptance": "required_on_classified_platform_changes",
+    "historical_release": "BLOCKED_UNTIL_EVIDENCE_WIRED",
+    "device_pass": false
   }
 }
