@@ -84,6 +84,8 @@ def inspect(number: str) -> dict:
         need(audio, "Kein ALSA-/Pulse-Audiozugang erkennbar")
     elif number == "06":
         need(shutil.which("adb") is not None, "ADB fehlt")
+        need(shutil.which("apksigner") is not None, "Android SDK apksigner fehlt im PATH")
+        need(shutil.which("apkanalyzer") is not None, "Android SDK apkanalyzer fehlt im PATH")
         need(_exists_env("PROVOWARE_ANDROID_ACCEPTANCE_APK") or _exists_env("PROVOWARE_ANDROID_APK"),
              "Debug-/Acceptance-APK fehlt")
         need(_exists_env("PROVOWARE_ANDROID_RELEASE_APK"), "Signierte Release-APK fehlt")
