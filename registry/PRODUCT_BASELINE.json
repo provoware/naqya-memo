@@ -1,0 +1,17 @@
+{
+  "schema_version": 3,
+  "product_id": "naqya-memo",
+  "product_version": "0.12.2.3",
+  "legacy_version_contract": "0.12.2.3-UI-SIMPLIFICATION-INPUT-GUIDANCE",
+  "ui_contract_version": "0.12.2.3",
+  "acceptance": {
+    "track": "PRE-AUTOSAVE-R3",
+    "revision": "0.3.16"
+  },
+  "lineage": {
+    "required_ancestor_sha": "d2c30ad6c1c7c346d4f0d665d58e150c849e8c69",
+    "historical_recovery_pending": true
+  },
+  "feature_freeze": true,
+  "release_status": "NO-GO"
+}
