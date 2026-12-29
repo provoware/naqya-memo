@@ -58,5 +58,9 @@ class ClassificationTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             mod.enforce({"unknown"})
 
+    def test_historical_workflows(self):
+        for name in ("pre-autosave-v0.3.16-r3", "naqya-release-v0.3.16", "pre-autosave-firefox-diagnose-r3"):
+            self.assertEqual(mod.classify([".github/workflows/" + name + ".yml"]), {"historical-release"})
+
 if __name__ == "__main__":
     unittest.main()
