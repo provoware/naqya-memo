@@ -409,3 +409,11 @@
 - Ursache: sqlite3.connect ohne read-only kann beim Schließen WAL in eine Sicherungs-DB übertragen und Sidecars entfernen.
 - Schutz: Statuspfad liest nur über mode=ro&immutable=1; vorhandene/auftauchende Journaldateien sperren READY; Hash vor/nach Prüfung. Medienhashprüfung erhalten, Restorepfade unverändert.
 - Regression: tests/startup/test_runtime_safety.py, 15/15 bestanden, beide Sicherungstypen und Dateibaum-/Zeitstempelvergleich.
+
+
+## LR-01/LR-02 – aktuelle Produktlinie (#110)
+
+- Baseline 0.12.2.3 und Git-Anker `d2c30ad6c1c7c346d4f0d665d58e150c849e8c69` dokumentiert.
+- Herkunftsprüfer und Regressionstests implementiert; Quality-CI mit vollständiger Historie angebunden.
+- Offen: CI-Evidence am PR-HEAD, unabhängige Pflichtvertrag-Pins und historische Recovery-Qualifikation.
+- Feature-Freeze und NO-GO bleiben unverändert. Kein Device-PASS und keine Release-Freigabe.
