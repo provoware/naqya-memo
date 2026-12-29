@@ -599,3 +599,11 @@ Ein TODO darf nur abgehakt werden, wenn:
 - [ ] 01.11.2026 | Abnahme | Reale Zielsystem-Gates schließen | prüfen: kanonischer Evaluator | fertig wenn: alle sieben echten Gates PASS sind.
 
 - [x] 01.11.2026 | Sicherung | Statusprüfung strikt lesend halten | prüfen: echte WAL/SHM, Journal-Verknüpfungen und Dateibaumvergleich | fertig wenn: 15 Sicherheitsfälle bestehen und Statusabrufe keine Sicherungsdatei verändern.
+
+
+## LR-01/LR-02 – aktuelle Produktlinie (#110)
+
+- Baseline 0.12.2.3 und Git-Anker `d2c30ad6c1c7c346d4f0d665d58e150c849e8c69` dokumentiert.
+- Herkunftsprüfer und Regressionstests implementiert; Quality-CI mit vollständiger Historie angebunden.
+- Offen: CI-Evidence am PR-HEAD, unabhängige Pflichtvertrag-Pins und historische Recovery-Qualifikation.
+- Feature-Freeze und NO-GO bleiben unverändert. Kein Device-PASS und keine Release-Freigabe.
