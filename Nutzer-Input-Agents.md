@@ -4,3 +4,6 @@ Neue Wünsche des Nutzers bitte unter „Eingaben“ ergänzen. Der Entwicklungs
 
 ## Eingaben
 
+
+### NI-20261223-01 · Sicherheit und Medienausgabe
+Quelle: Nutzerauftrag im Chat vom 23.12.2026, Audit Nr. 31–33. Lokale JSON-Anfragen begrenzen, browserübergreifende Schreibzugriffe absichern, größere Medien mit begrenztem Arbeitsspeicher streamen. Zuordnung: TODO NI-20261223-01.

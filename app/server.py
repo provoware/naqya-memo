@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from http.server import SimpleHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs, quote
 from pathlib import Path
-import json, os, sys, threading, webbrowser, subprocess, shutil, traceback, datetime, mimetypes, tempfile
+import json, os, sys, threading, webbrowser, subprocess, shutil, traceback, datetime, mimetypes, tempfile, re, io, time
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'core' / 'reference_python'
@@ -13,7 +13,8 @@ except Exception:
     APP_VERSION = 'UNKNOWN'
 sys.path.insert(0, str(CORE))
 
-from runtime_safety import ui_file_path, verified_backup_status
+from runtime_safety import (ui_file_path, verified_backup_status, BoundedHTTPServer,
+                            DeadlineReader, verified_media_snapshot)
 
 from provoware_core.assets import AssetManager, AssetError
 from provoware_core.reminders import ReminderEngine
@@ -65,6 +66,9 @@ if store.conn.execute('SELECT COUNT(*) FROM calendar_colors WHERE profile_id=?',
     calendar_service.set_color_legend(PROFILE_ID, COLORS)
 
 QUICK_NOTE_LOCK = threading.Lock()
+# The desktop client sends JSON for mutations; binary imports have their own larger budget.
+JSON_BODY_MAX_BYTES = 8 * 1024 * 1024
+MEDIA_CHUNK_BYTES = 1024 * 1024
 
 ERROR_TEXT = {
     'MEMO_TITLE_REQUIRED':'Bitte einen Titel für das Memo eingeben.',
@@ -86,6 +90,17 @@ ERROR_TEXT = {
     'UPLOAD_EMPTY':'Die ausgewählte Datei ist leer oder wurde nicht übertragen.',
     'UPLOAD_TRUNCATED':'Die Dateiübertragung wurde unvollständig beendet.',
     'UPLOAD_FILENAME_REQUIRED':'Der Dateiname fehlt.',
+    'LOCAL_REQUEST_FORBIDDEN':'Nur Anfragen aus der lokalen Programmoberfläche sind erlaubt.',
+    'REQUEST_LENGTH_INVALID':'Die Länge der Anfrage ist ungültig.',
+    'JSON_TOO_LARGE':'Die Texteingabe überschreitet das Limit von 8 MiB.',
+    'CONTENT_TYPE_INVALID':'Das Anfrageformat wird nicht unterstützt.',
+    'JSON_BODY_INVALID':'Die Anfrage enthält kein gültiges JSON-Objekt.',
+    'REQUEST_TRUNCATED':'Die Anfrage wurde nicht vollständig übertragen.',
+    'REQUEST_TIMEOUT':'Die Anfrage hat ihr Zeitbudget überschritten. Bitte erneut versuchen.',
+    'MEDIA_BUSY':'Eine andere Medienübertragung läuft. Bitte erneut versuchen.',
+    'UPLOAD_BUSY':'Ein Dateiimport läuft bereits. Bitte erneut versuchen.',
+    'ASSET_TEMP_SPACE_LOW':'Nicht genügend freier Speicher für eine geprüfte Medienübertragung.',
+    'ASSET_MANIFEST_INVALID':'Die Medienbeschreibung ist ungültig.',
 
 }
 
@@ -232,6 +247,43 @@ def api_state():
 
 class Handler(SimpleHTTPRequestHandler):
     server_version='Provoware/0.12'
+    timeout = 30  # Socket inactivity, not a limit on productive service work.
+    header_budget = 15
+    json_budget = 60
+    upload_budget = 600
+    stream_budget = 600
+
+    def setup(self):
+        super().setup()
+        self.rfile.close()
+        self.deadline_reader = DeadlineReader(self.connection, self.timeout, self.header_budget)
+        self.rfile = io.BufferedReader(self.deadline_reader)
+
+    def read_body(self, size):
+        try:
+            return self.rfile.read(size)
+        except TimeoutError:
+            raise ValueError('REQUEST_TIMEOUT') from None
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        # The listener is IPv4 loopback; an arbitrary DNS name pointing there is not
+        # an authorized host. An Origin, when supplied, must match that exact host.
+        port = self.server.server_address[1]
+        hosts = self.headers.get_all('Host') or []
+        allowed = {f'127.0.0.1:{port}', f'localhost:{port}'}
+        if port == 80:
+            allowed.update(('127.0.0.1', 'localhost'))
+        origins = self.headers.get_all('Origin') or []
+        if (len(hosts) != 1 or hosts[0].lower() not in allowed
+                or (origins and origins != ['http://' + hosts[0].lower()])):
+            self.close_connection = True
+            if self.command == 'HEAD':
+                self.send_error(403)
+            else:
+                self._fail(ValueError('LOCAL_REQUEST_FORBIDDEN'), 403)
+            return False
+        return True
     def translate_path(self,path):
         return str(ui_file_path(UI, path))
     def send_head(self):
@@ -245,28 +297,56 @@ class Handler(SimpleHTTPRequestHandler):
     def _json(self,obj,status=200):
         data=json.dumps(obj,ensure_ascii=False).encode('utf-8')
         self.send_response(status); self.send_header('Content-Type','application/json; charset=utf-8'); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
+    def _content_length(self):
+        # Ambiguous lengths and unsupported transfer framing are not read.
+        lengths = self.headers.get_all('Content-Length') or []
+        if (self.headers.get_all('Transfer-Encoding') or len(lengths) != 1
+                or not re.fullmatch(r'[0-9]{1,10}', lengths[0])):
+            raise ValueError('REQUEST_LENGTH_INVALID')
+        return int(lengths[0])
+    def _require_content_type(self, expected):
+        # Neither JSON nor octet-stream is a browser CORS-safelisted POST type.
+        # This also blocks simple cross-site forms/fetch without an Origin header.
+        types = self.headers.get_all('Content-Type') or []
+        if len(types) != 1 or self.headers.get_content_type() != expected:
+            raise ValueError('CONTENT_TYPE_INVALID')
     def _body(self):
-        n=int(self.headers.get('Content-Length','0')); raw=self.rfile.read(n) if n else b'{}'
-        return json.loads(raw.decode('utf-8') or '{}')
+        self._require_content_type('application/json')
+        n = self._content_length()
+        if n > JSON_BODY_MAX_BYTES:
+            raise ValueError('JSON_TOO_LARGE')
+        self.deadline_reader.reset(self.json_budget)
+        raw = self.read_body(n) if n else b'{}'
+        if n and len(raw) != n:
+            raise ValueError('REQUEST_TRUNCATED')
+        try:
+            body = json.loads(raw.decode('utf-8'))
+        except (ValueError, RecursionError):
+            raise ValueError('JSON_BODY_INVALID') from None
+        if not isinstance(body, dict):
+            raise ValueError('JSON_BODY_INVALID')
+        return body
     def _asset_upload(self):
         parsed=urlparse(self.path); q=parse_qs(parsed.query)
         kind=str((q.get('kind') or [''])[0])
         title=str((q.get('title') or [''])[0])
         filename=Path(str((q.get('filename') or [''])[0])).name
         if not filename: raise ValueError('UPLOAD_FILENAME_REQUIRED')
-        length=int(self.headers.get('Content-Length','0') or '0')
+        self._require_content_type('application/octet-stream')
+        length=self._content_length()
         max_bytes=int(os.environ.get('PROVOWARE_UPLOAD_MAX_BYTES',str(512*1024*1024)))
         if length<=0: raise ValueError('UPLOAD_EMPTY')
         if length>max_bytes: raise ValueError('UPLOAD_TOO_LARGE')
         upload_root=PROJECT/'temp'/'browser-uploads'
         upload_root.mkdir(parents=True,exist_ok=True)
+        self.deadline_reader.reset(self.upload_budget)
         session=Path(tempfile.mkdtemp(prefix='upload_',dir=str(upload_root)))
         tmp=session/filename
         try:
             remaining=length
             with open(tmp,'wb') as f:
                 while remaining:
-                    chunk=self.rfile.read(min(1024*1024,remaining))
+                    chunk=self.read_body(min(1024*1024,remaining))
                     if not chunk: break
                     f.write(chunk); remaining-=len(chunk)
                 f.flush(); os.fsync(f.fileno())
@@ -284,11 +364,31 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             if path.startswith('/asset-file/'):
                 aid=path.split('/')[2]
-                manifest=asset_manager.validate_asset(aid)
-                fpath=asset_manager.path_for(aid)
-                ctype=mimetypes.guess_type(fpath.name)[0] or 'application/octet-stream'
-                data=fpath.read_bytes()
-                self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(data))); self.send_header('Content-Disposition',f"inline; filename*=UTF-8''{manifest['original_name']}"); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers(); self.wfile.write(data); return
+                if not self.server.media_slot.acquire(blocking=False):
+                    self.close_connection = True
+                    return self._fail(ValueError('MEDIA_BUSY'), 503)
+                try:
+                    with verified_media_snapshot(asset_manager, aid) as (manifest, media):
+                        size = manifest['size_bytes']
+                        ctype = mimetypes.guess_type(manifest['stored_name'])[0] or 'application/octet-stream'
+                        self.close_connection = True
+                        deadline = time.monotonic() + self.stream_budget
+                        try:
+                            self.send_response(200); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(size)); self.send_header('Content-Disposition',f"inline; filename*=UTF-8''{quote(manifest['original_name'], safe='')}"); self.send_header('X-Content-Type-Options','nosniff'); self.end_headers()
+                            while True:
+                                chunk = media.read(MEDIA_CHUNK_BYTES)
+                                if not chunk:
+                                    break
+                                seconds = deadline - time.monotonic()
+                                if seconds <= 0:
+                                    break
+                                self.connection.settimeout(min(self.timeout, seconds))
+                                self.wfile.write(chunk)
+                        except OSError:
+                            pass
+                finally:
+                    self.server.media_slot.release()
+                return
             if path=='/api/state': return self._ok(api_state())
             if path=='/api/memos': return self._ok(entity_list('memo'))
             if path=='/api/todos': return self._ok(entity_list('todo'))
@@ -317,7 +417,13 @@ class Handler(SimpleHTTPRequestHandler):
         path=urlparse(self.path).path
         try:
             if path=='/api/assets/upload':
-                return self._asset_upload()
+                if not self.server.upload_slot.acquire(blocking=False):
+                    self.close_connection = True
+                    return self._fail(ValueError('UPLOAD_BUSY'), 503)
+                try:
+                    return self._asset_upload()
+                finally:
+                    self.server.upload_slot.release()
             b=self._body()
             if path=='/api/memos':
                 eid,rev=memo_service.create(PROFILE_ID,b.get('title',''),b.get('body',''),b.get('tags') or [])
@@ -410,12 +516,15 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._ok(settings_service.get_all(PROFILE_ID),'Einstellungen gespeichert.')
             return self._json({'ok':False,'message':'Nicht gefunden'},404)
         except Exception as e:
-            return self._fail(e,409 if str(e)=='REVISION_CONFLICT' else 400)
+            self.close_connection = True
+            status = {'REVISION_CONFLICT':409, 'JSON_TOO_LARGE':413,
+                      'UPLOAD_TOO_LARGE':413, 'CONTENT_TYPE_INVALID':415, 'REQUEST_TIMEOUT':408}
+            return self._fail(e,status.get(str(e),400))
 
 def run(port=8765,open_browser=True):
     os.chdir(UI)
     try:
-        server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+        server=BoundedHTTPServer(('127.0.0.1',port),Handler)
     except OSError as e:
         queue.stop(); store.close()
         if getattr(e,'errno',None)==98:
