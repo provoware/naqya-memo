@@ -7,6 +7,7 @@ on:
       - "ci/pre_autosave_v0.3.16_r3/**"
       - "releases/Provoware_Naqya_Memo_Tool_2026/v0.3.16/**"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
