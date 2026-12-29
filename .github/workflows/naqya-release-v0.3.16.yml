@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: naqya-release-v0.3.16-${{ github.ref }}
-  cancel-in-progress: true
+  group: naqya-release-v0.3.16-${{ github.ref }}-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   validate-release:
