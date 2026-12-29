@@ -417,3 +417,10 @@
 - Herkunftsprüfer und Regressionstests implementiert; Quality-CI mit vollständiger Historie angebunden.
 - Offen: CI-Evidence am PR-HEAD, unabhängige Pflichtvertrag-Pins und historische Recovery-Qualifikation.
 - Feature-Freeze und NO-GO bleiben unverändert. Kein Device-PASS und keine Release-Freigabe.
+
+
+### LR-03 – Vertragsschutz (#144)
+
+- Drei Blob-Pins aus dem Main-Anker; fehlende oder veränderte Verträge werden abgelehnt.
+- Doppelte JSON-Schlüssel, Symlink-Pfade und echte Git-Abstammung durch Regressionstests abgedeckt (implementiert, CI-Nachweis ausstehend).
+- Sicherheitscommits: `168b61e`, `342f6e4`. Historische Recovery bleibt offen; Release NO-GO.
