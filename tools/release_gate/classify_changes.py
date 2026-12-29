@@ -30,6 +30,16 @@ def changed_paths(base, head):
         raise ValueError("Incomplete diff")
     return [p.decode("utf-8", errors="surrogateescape") for p in raw.split(b"\0") if p]
 
+def enforce(groups):
+    # Historical evidence is not interchangeable with current platform evidence.
+    if "historical-release" in groups:
+        raise RuntimeError("Historical release evidence gate not wired; promotion blocked")
+    if "platform" in groups:
+        subprocess.run(["bash", "RUN_MOBILE_RUNTIME_ACCEPTANCE.sh"],
+                       check=True, timeout=300)
+    # Review-class changes still require all ordinary source-contracts steps.
+    print("Conditional gate: source checks only; no device PASS claimed")
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("base")
@@ -37,7 +47,7 @@ def main():
     args = parser.parse_args()
     groups = classify(changed_paths(args.base, args.head))
     print("Change classes:", ",".join(sorted(groups)) or "documentation-only")
-    # Classification is evidence only until the corresponding gates are wired.
+    enforce(groups)
     return 0
 
 if __name__ == "__main__":
