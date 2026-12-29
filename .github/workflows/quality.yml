@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       runner: ${{ steps.route.outputs.runner }}
+      historical: ${{ steps.route.outputs.historical }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -38,9 +39,18 @@ jobs:
           runner = "macos-latest" if "platform" in groups else "ubuntu-latest"
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               print("runner=" + runner, file=out)
+              print("historical=" + str("historical-release" in groups).lower(), file=out)
           PY
-  source-contracts:
+  historical-package:
     needs: classify
+    if: needs.classify.outputs.historical == 'true'
+    uses: ./.github/workflows/naqya-release-v0.3.16.yml
+  historical-evidence:
+    needs: classify
+    if: needs.classify.outputs.historical == 'true'
+    uses: ./.github/workflows/pre-autosave-v0.3.16-r3.yml
+  source-contracts:
+    needs: [classify, historical-package, historical-evidence]
     if: always()
     runs-on: ${{ needs.classify.outputs.runner == 'macos-latest' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 12
@@ -49,7 +59,16 @@ jobs:
       - name: Require successful routing
         env:
           ROUTE_RESULT: ${{ needs.classify.result }}
-        run: test "$ROUTE_RESULT" = success
+          HISTORICAL: ${{ needs.classify.outputs.historical }}
+          PACKAGE_RESULT: ${{ needs.historical-package.result }}
+          EVIDENCE_RESULT: ${{ needs.historical-evidence.result }}
+        run: |
+          test "$ROUTE_RESULT" = success
+          case "$HISTORICAL" in
+            true) test "$PACKAGE_RESULT" = success && test "$EVIDENCE_RESULT" = success ;;
+            false) test "$PACKAGE_RESULT" = skipped && test "$EVIDENCE_RESULT" = skipped ;;
+            *) exit 1 ;;
+          esac
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
